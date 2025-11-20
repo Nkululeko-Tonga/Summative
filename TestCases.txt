@@ -1,0 +1,150 @@
+Test Cases - [Purpose / input / Steps / Expected Result / Actual Result ]
+
+1. Valid Registration
+Purpose: verify normal flow
+input: username= "Eugene" , "Eugene Foruie", email="ef@darkweb.net", age= 55, bio= "Dude wheres my car?"
+Steps: navigate to sit -> open /Register -> submit form
+Expected Result: redirecetd to home, view successfull Registration message & new user appears in list.
+Actual Result: As per Expected.
+
+2. Duplicate username / duplicate email
+Purpose: server-side uniqueness constraints
+Input: register username = jdoe (already inserted sample), or same email
+Steps: submit registration
+Expected : flash error Error saving user: username or email might already exist. (or similar). 
+No duplicate row inserted.
+Actual Result: As per Expected.
+
+
+3. Invalid email format
+Purpose: validation
+Input: email=not-an-email
+Steps: submit registration
+Expected: form validation error shown under the Email field (e.g. Invalid email address.) 
+and no redirect.
+Actual Result: As per Expected.
+
+4. Edge: age = 0 (baby), and age empty
+Purpose: ensure age=0 is stored (not coerced to NULL) and empty age handled gracefully
+Input: age=0 and also submit with empty age
+Steps: register with age=0; register with age field empty
+Expected: for 0 you should see “Age: 0” on the profile page; for empty age you should see — (or blank) on profile.
+Actual Result: As per Expected.
+
+5. Username length limits
+Purpose: enforce sensible username length constraints and UI behavior
+Input: username length = 1 char; username length = 150 chars; username length = 0 (empty)
+Steps: open `/register`, submit form with each username variation (other fields valid)
+Expected Result: 1-char accepted if policy allows; 0 rejected with validation message; very long username rejected with clear message (or trimmed) and no DB insert.
+Actual Result: TBD
+
+6. Full name / display name handling (whitespace trim)
+Purpose: ensure leading/trailing whitespace trimmed and stored cleanly
+Input: fullname = "  Alice Smith  "
+Steps: register with trimmed fullname; view profile
+Expected Result: profile shows `Alice Smith` (no extra spaces); stored value trimmed.
+Actual Result: TBD
+
+7. Age field: negative, decimal, non-numeric, extremely large
+Purpose: validate age input sanitization and server-side enforcement
+Input: age = -1; age = 3.14; age = "twenty"; age = 9999
+Steps: submit registration for each value
+Expected Result: invalid formats rejected with validation error; negatives rejected; extremely large value either rejected or accepted if within allowed range. No DB corruption.
+Actual Result: TBD
+
+8. Bio length and Unicode / emojis
+Purpose: ensure long bios are handled and Unicode preserved
+Input: bio = 10,000 chars; bio with emojis and non-Latin text
+Steps: submit registration/update with these bios; view profile
+Expected Result: either enforce max length with validation error OR truncate safely with clear UI behavior; Unicode and emojis render properly.
+Actual Result: TBD
+
+9. XSS in bio / name fields (stored XSS)
+Purpose: protect against cross-site scripting in stored user content
+Input: bio = "<script>alert('x')</script>" or "<img src=x onerror=alert(1)>"
+Steps: submit registration or update with malicious content, then view profile and user list pages as a normal user
+Expected Result: content is escaped (script not executed), or stripped, and a safe rendering is displayed. No JS execution.
+Actual Result: TBD
+
+10. Email case sensitivity / uniqueness
+Purpose: ensure uniqueness check is case-insensitive (if intended)
+Input: register `jdoe@example.com` then `JDOE@example.com`
+Steps: create first account, then attempt second registration with same email different case
+Expected Result: rejected as duplicate if the system treats emails case-insensitively; otherwise document behavior. No duplicate entry.
+Actual Result: TBD
+
+11. Update profile: change email to existing email
+Purpose: server-side uniqueness enforced on updates too
+Input: logged-in user attempts to update email to one already used by another user
+Steps: login, navigate to `/update` (or profile edit), change email to existing, submit
+Expected Result: update rejected with clear flash error; original data unchanged.
+Actual Result: TBD
+
+12. Profile view for non-existent user / invalid ID
+Purpose: graceful handling of invalid or missing profiles
+Input: navigate to `/profile/<nonexistent-id>` or `/profile/abc`
+Steps: open URL directly
+Expected Result: 404 or friendly error page; no server crash or disclosure of internal errors.
+Actual Result: TBD
+
+13. Users list / homepage load with many users (performance)
+Purpose: verify UI remains usable and list rendering does not break with many rows
+Input: populate DB with 1,000+ users (test data)
+Steps: load homepage or users list view
+Expected Result: page loads in reasonable time, layout intact, no server errors; consider paging if required.
+Actual Result: TBD
+
+14. CSRF protection on forms
+Purpose: ensure server rejects submissions lacking valid CSRF tokens
+Input: POST to `/register` or `/update` without CSRF token (or with invalid token) via curl/postman
+Steps: send a crafted request bypassing browser tokens
+Expected Result: server rejects with 400/403 and no DB change.
+Actual Result: TBD
+
+15. Client-side validation bypass — server-side enforcement
+Purpose: server should validate all inputs even if client-side checks are bypassed
+Input: submit invalid email or missing required fields via direct HTTP request
+Steps: send POST using curl or Postman with invalid data
+Expected Result: server responds with validation errors and does not insert invalid row.
+Actual Result: TBD
+
+16. Concurrent registration race (uniqueness race)
+Purpose: test DB/transactional integrity under concurrency for username/email uniqueness
+Input: two simultaneous requests attempting to create the same username/email
+Steps: fire concurrent requests (script or load test)
+Expected Result: only one succeeds; the other fails gracefully with uniqueness error, no duplicate rows.
+Actual Result: TBD
+
+17. Input containing SQL injection attempts
+Purpose: ensure inputs are parameterized and not vulnerable to SQL injection
+Input: username = "jdoe'; DROP TABLE users; --"
+Steps: submit registration/update with SQL payloads in fields
+Expected Result: payload treated as data, escaped/parameterized; no destructive DB operations; input rejected or stored as text.
+Actual Result: TBD
+
+18. Accessibility: form labels and keyboard navigation
+Purpose: basic a11y checks for forms (labels linked to inputs; tab order)
+Input: manual inspection / screen reader test
+Steps: open `/register`, verify each input has a label and that form can be completed by keyboard; run basic axe or Lighthouse accessibility checks.
+Expected Result: labels present, errors announced, keyboard accessible. Document any failures.
+Actual Result: TBD
+
+19. Session/cookie security (logout, session expiry)
+Purpose: verify login/session behavior and logout correctness (if auth exists)
+Input: create session then log out / close browser; attempt to reuse session cookie
+Steps: login (if applicable), logout, then use back button or reuse cookie to access protected endpoints
+Expected Result: after logout session invalidated; protected pages require login or show appropriate message. Cookies should be HttpOnly/Secure if configured.
+Actual Result: TBD
+
+20. File/asset loading and static content (CSS/JS)
+Purpose: ensure static assets load and the UI displays as intended
+Input: access homepage and check network resources in devtools
+Steps: open app in browser, ensure `style.css` and any JS load without 404s
+Expected Result: assets load; layout/styling applied. If assets missing, show clear error handling.
+Actual Result: TBD
+
+Optional: Automation candidates (high priority to automate)
+- Registration valid/invalid email/duplicate tests (can be automated with pytest + test client)
+- Update email uniqueness test
+- XSS sanitization checks (assert no script tags executed / response contains escaped content)
+- CSRF rejection test via client that omits token
